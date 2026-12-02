@@ -1142,3 +1142,23 @@ button {
     padding: 22px;
   }
 }
+.template-download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: fit-content;
+  margin: 20px auto;
+  padding: 12px 20px;
+  border: 1px solid #7653c7;
+  border-radius: 10px;
+  color: #b99aff;
+  text-decoration: none;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.template-download:hover {
+  background: rgba(118, 83, 199, 0.12);
+  border-color: #a88ae8;
+}

@@ -6,6 +6,7 @@ import {
   FileSpreadsheet,
   X,
   GitCompareArrows,
+  Download,
 } from 'lucide-react'
 
 type CompareCampaignProps = {
@@ -107,6 +108,27 @@ function CompareCampaign({ onBack, onAnalyze }: CompareCampaignProps) {
           Envie duas planilhas de campanhas já testadas para comparar
           os resultados e identificar diferenças no desempenho.
         </p>
+
+        <div className="template-links">
+
+          <a
+    href="/modelo-converta-ai-instrucoes.xlsx"
+    download
+    className="template-download"
+  >
+    <FileSpreadsheet size={18} />
+    Baixar modelo com instruções de preenchimento
+  </a>
+
+  <a
+    href="/modelo-converta-ai.xlsx"
+    download
+    className="template-download"
+  >
+    <Download size={18} />
+    Baixar modelo de planilha
+  </a>
+</div>
 
         <div className="compare-grid">
           <div className="upload-card compare-card">
