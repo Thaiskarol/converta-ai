@@ -1,3 +1,4 @@
+import { Navigate, useLocation } from 'react-router-dom'
 import {
   ArrowLeft,
   Users,
@@ -5,12 +6,29 @@ import {
   CheckCircle2,
   TrendingUp,
 } from 'lucide-react'
+import type { Analise } from '../services/api'
+import { formatarDinheiro, formatarNumero, formatarPct } from '../services/api'
 
 type ResultsProps = {
   onBack: () => void
 }
 
+const ICONES = [Users, TrendingUp, AlertTriangle]
+const PRIORIDADES = [
+  { classe: 'high', rotulo: 'PRIORIDADE ALTA' },
+  { classe: 'medium', rotulo: 'PRIORIDADE MÉDIA' },
+  { classe: 'strategic', rotulo: 'ANÁLISE ESTRATÉGICA' },
+]
+
 function Results({ onBack }: ResultsProps) {
+  const location = useLocation()
+  const resultado = location.state as Analise | null
+
+  // Se a página for aberta sem análise (ex.: apertou F5), volta para o envio
+  if (!resultado) return <Navigate to="/corrigir" replace />
+
+  const { resumo, principais_sinais, recomendacoes } = resultado
+
   return (
     <main className="home results-page">
       <header className="header">
@@ -30,8 +48,9 @@ function Results({ onBack }: ResultsProps) {
         <h1>Resultado da análise</h1>
 
         <p>
-          Confira os sinais de risco identificados e os indicadores
-          de comportamento da sua campanha.
+          Planilha <strong>{resultado.arquivo}</strong>: nível de risco{' '}
+          <strong>{resumo.nivel}</strong>. Investimento em clientes sinalizados:{' '}
+          <strong>{formatarDinheiro(resumo.investimento_em_risco)}</strong>.
         </p>
 
         {/* VISÃO GERAL */}
@@ -39,29 +58,29 @@ function Results({ onBack }: ResultsProps) {
           <article className="metric-card">
             <Users size={22} />
             <span>Clientes analisados</span>
-            <strong>250</strong>
+            <strong>{formatarNumero(resumo.clientes_analisados)}</strong>
           </article>
 
           <article className="metric-card risk-metric">
             <AlertTriangle size={22} />
             <span>Em risco de não conversão</span>
-            <strong>42</strong>
+            <strong>{formatarNumero(resumo.em_risco)}</strong>
           </article>
 
           <article className="metric-card success-metric">
             <CheckCircle2 size={22} />
             <span>Sem alerta de risco</span>
-            <strong>208</strong>
+            <strong>{formatarNumero(resumo.fora_de_risco)}</strong>
           </article>
 
           <article className="metric-card">
             <TrendingUp size={22} />
             <span>Percentual em risco</span>
-            <strong>16,8%</strong>
+            <strong>{formatarPct(resumo.pct_risco)}</strong>
           </article>
         </div>
 
-        {/* ONDE ALOCAR ESFORÇOS */}
+        {/* OPORTUNIDADES DE MELHORIA */}
         <section className="results-section">
           <div className="action-heading">
             <div>
@@ -70,85 +89,64 @@ function Results({ onBack }: ResultsProps) {
               <h2>Oportunidades de melhoria</h2>
 
               <p className="section-description">
-                Pontos de atenção e oportunidades identificados
-                para orientar suas próximas ações.
+                Comportamentos dos clientes em risco que ficaram mais abaixo
+                da média de quem compra.
               </p>
             </div>
           </div>
 
           <div className="action-grid">
-            <article className="action-card">
-              <div className="action-icon">
-                <Users size={22} />
-              </div>
+            {principais_sinais.length > 0 ? (
+              principais_sinais.map((sinal, i) => {
+                const Icone = ICONES[i % ICONES.length]
+                const prioridade = PRIORIDADES[i % PRIORIDADES.length]
 
-              <span className="action-priority high">
-                PRIORIDADE ALTA
-              </span>
+                return (
+                  <article className="action-card" key={sinal.variavel}>
+                    <div className="action-icon">
+                      <Icone size={22} />
+                    </div>
 
-              <h3>Reengajamento de clientes</h3>
+                    <span className={`action-priority ${prioridade.classe}`}>
+                      {prioridade.rotulo}
+                    </span>
 
-              <p>
-                Concentre a investigação nos clientes sinalizados.
-                Avalie ações de reengajamento para
-                aqueles com baixo envolvimento.
-              </p>
+                    <h3>{sinal.nome}</h3>
 
-              <div className="action-focus">
-                <strong>Onde concentrar:</strong>
-                <span>Clientes com alertas de risco</span>
-              </div>
-            </article>
+                    <p>
+                      {formatarPct(Math.abs(sinal.diferenca_pct))} abaixo de quem compra
+                      (média {formatarNumero(sinal.media_clientes_em_risco)} contra{' '}
+                      {formatarNumero(sinal.media_quem_compra)}). {sinal.dica}
+                    </p>
 
-            <article className="action-card">
-              <div className="action-icon">
-                <TrendingUp size={22} />
-              </div>
+                    <div className="action-focus">
+                      <strong>Onde concentrar:</strong>
+                      <span>{sinal.nome}</span>
+                    </div>
+                  </article>
+                )
+              })
+            ) : (
+              <article className="action-card">
+                <div className="action-icon">
+                  <CheckCircle2 size={22} />
+                </div>
 
-              <span className="action-priority medium">
-                PRIORIDADE MÉDIA
-              </span>
+                <span className="action-priority strategic">ANÁLISE ESTRATÉGICA</span>
 
-              <h3>Comunicação e engajamento</h3>
+                <h3>Comportamento dentro do esperado</h3>
 
-              <p>
-                Investigue taxas de abertura, cliques e interação
-                com os canais de comunicação. Teste novas mensagens
-                e chamadas para ação.
-              </p>
+                <p>{recomendacoes[0]}</p>
 
-              <div className="action-focus">
-                <strong>Onde concentrar:</strong>
-                <span>E-mails e interações digitais</span>
-              </div>
-            </article>
-
-            <article className="action-card">
-              <div className="action-icon">
-                <AlertTriangle size={22} />
-              </div>
-
-              <span className="action-priority strategic">
-                ANÁLISE ESTRATÉGICA
-              </span>
-
-              <h3>Avaliação de padrões</h3>
-
-              <p>
-                Observe os comportamentos e indicadores associados
-                aos alertas de risco. Identifique pontos que podem
-                ser melhorados na estratégia da campanha.
-              </p>
-
-              <div className="action-focus">
-                <strong>Onde concentrar:</strong>
-                <span>Sinais e padrões identificados</span>
-              </div>
-            </article>
+                <div className="action-focus">
+                  <strong>Onde concentrar:</strong>
+                  <span>Manter a estratégia atual</span>
+                </div>
+              </article>
+            )}
           </div>
         </section>
 
-        {/* AVISO SOBRE OS RESULTADOS */}
         <p className="results-disclaimer">
           Um alerta representa uma estimativa de risco,
           não uma certeza de que o cliente deixará de converter.
