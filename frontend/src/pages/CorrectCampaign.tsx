@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { ArrowLeft, Upload, FileSpreadsheet, X } from 'lucide-react'
+import { ArrowLeft, Upload, FileSpreadsheet, X, Download } from 'lucide-react'
 
 type CorrectCampaignProps = {
   onBack: () => void
@@ -97,6 +97,24 @@ function CorrectCampaign({ onBack, onAnalyze }: CorrectCampaignProps) {
           <p>
             Selecione o arquivo com os dados dos clientes da campanha.
           </p>
+
+          <a
+  href="/modelo-converta-ai-instrucoes.xlsx"
+  download
+  className="template-download"
+>
+  <FileSpreadsheet size={18} />
+  Baixar modelo com instruções de preenchimento
+</a>
+
+        <a
+          href="/modelo-converta-ai.xlsx"
+          download
+          className="template-download"
+        >
+          <Download size={18} />
+          Baixar modelo de planilha
+        </a>
 
           <label className="upload-area">
             <input

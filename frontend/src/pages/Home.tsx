@@ -1,4 +1,3 @@
-
 import { BarChart3, Target, ArrowRight } from 'lucide-react'
 
 type HomeProps = {
@@ -11,7 +10,6 @@ function Home({ onCorrigir, onComparar }: HomeProps) {
     <main className="home">
       <header className="header">
         <div className="brand">
-          <div className="brand-icon">C</div>
           <span>Converta <strong>AI</strong></span>
         </div>
 
