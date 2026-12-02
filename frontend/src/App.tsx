@@ -32,7 +32,7 @@ function AppRoutes() {
         element={
           <CorrectCampaign
             onBack={() => navigate('/')}
-            onAnalyze={() => navigate('/resultados')}
+            onAnalyze={(resultado) => navigate('/resultados', {state: resultado})}
           />
         }
       />
@@ -42,7 +42,7 @@ function AppRoutes() {
         element={
           <CompareCampaign
             onBack={() => navigate('/')}
-            onAnalyze={() => navigate('/comparar/resultados')}
+            onAnalyze={(resultado) => navigate('/comparar/resultados', { state: resultado })}
           />
         }
       />

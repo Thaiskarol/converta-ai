@@ -8,10 +8,13 @@ import {
   GitCompareArrows,
   Download,
 } from 'lucide-react'
+import { enviarParaComparacao } from '../services/api'
+import type { Comparacao } from '../services/api'
+
 
 type CompareCampaignProps = {
   onBack: () => void
-  onAnalyze: () => void
+  onAnalyze: (resultado: Comparacao) => void
 }
 
 function CompareCampaign({ onBack, onAnalyze }: CompareCampaignProps) {
@@ -20,15 +23,19 @@ function CompareCampaign({ onBack, onAnalyze }: CompareCampaignProps) {
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(false)
 
-  function compararCampanhas() {
+  async function compararCampanhas() {
     if (!arquivoA || !arquivoB) return
 
+    setErro('')
     setCarregando(true)
 
-    // Simula o tempo de processamento da comparação
-    setTimeout(() => {
-      onAnalyze()
-    }, 2000)
+    try {
+      const resultado = await enviarParaComparacao(arquivoA, arquivoB)
+      onAnalyze(resultado)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Erro inesperado ao comparar as campanhas.')
+      setCarregando(false)
+    }
   }
 
   function selecionarArquivo(
@@ -39,7 +46,7 @@ function CompareCampaign({ onBack, onAnalyze }: CompareCampaignProps) {
 
     if (!file) return
 
-    const extensaoValida = /\.(csv|xlsx|xls)$/i.test(file.name)
+    const extensaoValida = /\.(csv|xlsx)$/i.test(file.name)
 
     if (!extensaoValida) {
       setErro('Formato inválido. Envie um arquivo CSV ou Excel.')
@@ -142,14 +149,14 @@ function CompareCampaign({ onBack, onAnalyze }: CompareCampaignProps) {
             <label className="upload-area">
               <input
                 type="file"
-                accept=".csv,.xlsx,.xls"
+                accept=".csv,.xlsx"
                 hidden
                 onChange={(event) => selecionarArquivo(event, 'A')}
               />
 
               <Upload size={27} />
               <strong>Selecionar planilha</strong>
-              <span>CSV, XLSX ou XLS</span>
+              <span>CSV ou XLSX</span>
             </label>
 
             {arquivoA && (
@@ -187,14 +194,14 @@ function CompareCampaign({ onBack, onAnalyze }: CompareCampaignProps) {
             <label className="upload-area">
               <input
                 type="file"
-                accept=".csv,.xlsx,.xls"
+                accept=".csv,.xlsx"
                 hidden
                 onChange={(event) => selecionarArquivo(event, 'B')}
               />
 
               <Upload size={27} />
               <strong>Selecionar planilha</strong>
-              <span>CSV, XLSX ou XLS</span>
+              <span>CSV ou XLSX</span>
             </label>
 
             {arquivoB && (
@@ -239,3 +246,4 @@ function CompareCampaign({ onBack, onAnalyze }: CompareCampaignProps) {
 }
 
 export default CompareCampaign
+

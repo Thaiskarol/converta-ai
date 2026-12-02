@@ -102,7 +102,8 @@ async def ler_planilha(arquivo: UploadFile) -> pd.DataFrame:
             df = pd.read_csv(io.BytesIO(conteudo), sep=None, engine="python",
                              encoding="utf-8-sig")
         elif nome.endswith(".xlsx"):
-            df = pd.read_excel(io.BytesIO(conteudo))
+            abas = pd.read_excel(io.BytesIO(conteudo), sheet_name=None)
+            df = next((a for a in abas.values() if "Age" in a.columns), list(abas.values())[0])
         else:
             raise HTTPException(400, f"{arquivo.filename}: envie um arquivo .csv ou .xlsx.")
     except HTTPException:

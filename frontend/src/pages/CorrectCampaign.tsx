@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { ArrowLeft, Upload, FileSpreadsheet, X, Download } from 'lucide-react'
+import { enviarParaAnalise } from '../services/api'
+import type { Analise } from '../services/api'
+
 
 type CorrectCampaignProps = {
   onBack: () => void
-  onAnalyze: () => void
+  onAnalyze: (resultado: Analise) => void
 }
 
 function CorrectCampaign({ onBack, onAnalyze }: CorrectCampaignProps) {
@@ -12,23 +15,28 @@ function CorrectCampaign({ onBack, onAnalyze }: CorrectCampaignProps) {
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(false)
 
-  function analisarCampanha() {
+  async function analisarCampanha() {
     if (!arquivo) return
 
+    setErro('')
     setCarregando(true)
 
-    // Simula o tempo de processamento da análise
-    setTimeout(() => {
-      onAnalyze()
-    }, 2000)
+    try {
+      const resultado = await enviarParaAnalise(arquivo)
+      onAnalyze(resultado)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Erro inesperado ao analisar a planilha.')
+      setCarregando(false) // volta para o formulário e mostra o erro
+    }
   }
+
 
   function selecionarArquivo(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
 
     if (!file) return
 
-    const extensaoValida = /\.(csv|xlsx|xls)$/i.test(file.name)
+    const extensaoValida = /\.(csv|xlsx)$/i.test(file.name)
 
     if (!extensaoValida) {
       setErro('Formato inválido. Envie um arquivo CSV ou Excel.')
@@ -119,7 +127,7 @@ function CorrectCampaign({ onBack, onAnalyze }: CorrectCampaignProps) {
           <label className="upload-area">
             <input
               type="file"
-              accept=".csv,.xlsx,.xls"
+              accept=".csv,.xlsx"
               onChange={selecionarArquivo}
               hidden
             />
@@ -127,7 +135,7 @@ function CorrectCampaign({ onBack, onAnalyze }: CorrectCampaignProps) {
             <FileSpreadsheet size={30} />
 
             <strong>Clique para selecionar um arquivo</strong>
-            <span>Formatos aceitos: CSV, XLSX e XLS</span>
+            <span>Formatos aceitos: CSV e XLSX</span>
           </label>
 
           {erro && <p className="error-message">{erro}</p>}
