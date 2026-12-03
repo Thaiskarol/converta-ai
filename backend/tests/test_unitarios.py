@@ -6,6 +6,8 @@ Cada teste verifica UMA função isolada. Padrão usado: Arrange-Act-Assert
 
 Os códigos CT-Uxx ligam cada teste ao caso de teste do Plano de Teste.
 """
+import io
+
 import pandas as pd
 import pytest
 from fastapi import HTTPException
@@ -196,6 +198,28 @@ def test_ct_u19_ler_planilha_ignora_espacos_nos_nomes_das_colunas(
     df = criar_df(1).rename(columns={"Age": " Age "})
     resultado = rodar(api.ler_planilha(criar_upload(df)))
     assert "Age" in resultado.columns
+
+
+def test_ct_u24_ler_planilha_xlsx_com_varias_abas(criar_df, criar_upload_bytes, rodar):
+    """CT-U24: Excel com 2 abas (instrucoes + dados): usa a aba que tem a coluna Age."""
+    buffer = io.BytesIO()
+    with pd.ExcelWriter(buffer, engine="openpyxl") as escritor:
+        pd.DataFrame({"Coluna": ["Age"], "Significado": ["Idade"]}).to_excel(
+            escritor, sheet_name="Instrucoes", index=False)
+        criar_df(3).to_excel(escritor, sheet_name="Dados", index=False)
+
+    df = rodar(api.ler_planilha(criar_upload_bytes(buffer.getvalue(), "modelo.xlsx")))
+    assert len(df) == 3
+    assert "Age" in df.columns
+
+
+def test_ct_u25_ler_planilha_xlsx_so_com_cabecalho(criar_df, criar_upload_bytes, rodar):
+    """CT-U25: planilha modelo sem nenhum cliente preenchido -> erro 400."""
+    buffer = io.BytesIO()
+    criar_df(1).iloc[0:0].to_excel(buffer, index=False)   # só o cabeçalho
+    with pytest.raises(HTTPException) as erro:
+        rodar(api.ler_planilha(criar_upload_bytes(buffer.getvalue(), "vazia.xlsx")))
+    assert erro.value.status_code == 400
 
 
 # ===============================================================
