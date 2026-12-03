@@ -26,3 +26,8 @@ dist-ssr
 # Python
 .venv/
 __pycache__/
+
+# Gerados pelos testes
+.coverage
+htmlcov/
+.pytest_cache/

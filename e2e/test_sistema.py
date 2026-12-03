@@ -245,3 +245,102 @@ def test_ct_s10_excel_com_aba_de_instrucoes(driver, tmp_path):
 
     primeiro_card = driver.find_elements(By.CSS_SELECTOR, ".metric-card strong")[0].text
     assert numero(primeiro_card) == 20
+
+
+# ---------------------------------------------------------------
+# Casos trazidos da antiga pasta tests_sistema (unificacao das suites)
+# ---------------------------------------------------------------
+LINHA_VALIDA = {
+    "Age": 35, "Gender": "Female", "Income": 60000, "CampaignChannel": "Social Media",
+    "CampaignType": "Conversion", "AdSpend": 5000, "ClickThroughRate": 0.15,
+    "WebsiteVisits": 25, "PagesPerVisit": 5.5, "TimeOnSite": 7.5, "SocialShares": 50,
+    "EmailOpens": 10, "EmailClicks": 5, "PreviousPurchases": 5, "LoyaltyPoints": 2500,
+}
+
+
+def criar_planilha(pasta, nome, qtd_linhas, **alteracoes):
+    """Cria um CSV com qtd_linhas copias de uma linha valida (com alteracoes opcionais)."""
+    caminho = pasta / nome
+    pd.DataFrame([{**LINHA_VALIDA, **alteracoes}] * qtd_linhas).to_csv(caminho, index=False)
+    return caminho
+
+
+def test_ct_s11_comparar_com_so_uma_planilha_botao_desabilitado(driver):
+    """CT-S11 (campo vazio): com so a campanha A enviada, o botao Comparar fica desabilitado."""
+    abrir_comparar(driver)
+    enviar_arquivo(driver, EXEMPLOS / "campanha_A.csv", indice=0)
+    esperar(driver).until(EC.visibility_of_element_located((By.CSS_SELECTOR, ".selected-file")))
+
+    assert not driver.find_element(By.CSS_SELECTOR, "button.compare-button").is_enabled(), \
+        "o botao Comparar deveria ficar desabilitado sem a segunda planilha"
+
+
+def test_ct_s12_depois_de_um_erro_o_usuario_consegue_analisar(driver, tmp_path):
+    """CT-S12: apos uma planilha recusada, enviar uma valida funciona (o site nao quebra)."""
+    ruim = criar_planilha(tmp_path, "genero_invalido.csv", 3, Gender="Other")
+
+    abrir_corrigir(driver)
+    enviar_arquivo(driver, ruim)
+    clicar(driver, By.CSS_SELECTOR, "button.analyze-button")
+    erro = mensagem_de_erro(driver)
+    assert "Gender" in erro and "Use apenas" in erro, f"mensagem inesperada: {erro}"
+
+    enviar_arquivo(driver, EXEMPLOS / "campanha_A.csv")
+    clicar(driver, By.CSS_SELECTOR, "button.analyze-button")
+    esperar_titulo(driver, "Resultado da análise", TEMPO_IA)
+
+
+def test_ct_s13_comparar_com_uma_planilha_invalida(driver, tmp_path):
+    """CT-S13: na comparacao, o erro aponta qual planilha esta errada e nao avanca."""
+    ruim = criar_planilha(tmp_path, "canal_invalido.csv", 3, CampaignChannel="TikTok")
+
+    abrir_comparar(driver)
+    enviar_arquivo(driver, EXEMPLOS / "campanha_A.csv", indice=0)
+    enviar_arquivo(driver, ruim, indice=1)
+    esperar(driver).until(lambda d: len(d.find_elements(By.CSS_SELECTOR, ".selected-file")) == 2)
+    clicar(driver, By.CSS_SELECTOR, "button.compare-button")
+
+    erro = mensagem_de_erro(driver)
+    assert "canal_invalido.csv" in erro and "CampaignChannel" in erro, f"mensagem inesperada: {erro}"
+    assert "resultados" not in driver.current_url, "nao deveria ir para a tela de resultado"
+
+
+@pytest.mark.parametrize("qtd_linhas", [1, 2])
+def test_ct_s14_borda_planilha_com_minimo_de_linhas_e_aceita(driver, tmp_path, qtd_linhas):
+    """CT-S14 (borda AVL): 1 e 2 linhas validas sao aceitas e analisadas."""
+    arquivo = criar_planilha(tmp_path, f"{qtd_linhas}_linha.csv", qtd_linhas)
+
+    abrir_corrigir(driver)
+    enviar_arquivo(driver, arquivo)
+    clicar(driver, By.CSS_SELECTOR, "button.analyze-button")
+    esperar_titulo(driver, "Resultado da análise", TEMPO_IA)
+
+    valores = [e.text for e in driver.find_elements(By.CSS_SELECTOR, ".metric-card strong")]
+    assert numero(valores[0]) == qtd_linhas, "clientes analisados deveria ser igual ao total de linhas"
+    assert numero(valores[1]) + numero(valores[2]) == qtd_linhas, "em risco + sem alerta deveria dar o total"
+
+
+def test_ct_s15_borda_zero_linhas_validas_e_recusado(driver, tmp_path):
+    """CT-S15 (borda AVL): 0 linhas validas e recusado com mensagem clara."""
+    arquivo = criar_planilha(tmp_path, "zero_validas.csv", 2, Age="abc")
+
+    abrir_corrigir(driver)
+    enviar_arquivo(driver, arquivo)
+    clicar(driver, By.CSS_SELECTOR, "button.analyze-button")
+
+    assert "nenhuma linha válida" in mensagem_de_erro(driver)
+    assert driver.current_url.endswith("/corrigir"), "deveria continuar na tela de envio"
+
+
+def test_ct_s16_borda_campanhas_iguais_dao_empate_tecnico(driver):
+    """CT-S16 (borda): diferenca de 0 pp (abaixo da margem de 2 pp) mostra empate tecnico."""
+    abrir_comparar(driver)
+    enviar_arquivo(driver, EXEMPLOS / "campanha_A.csv", indice=0)
+    enviar_arquivo(driver, EXEMPLOS / "campanha_A.csv", indice=1)
+    esperar(driver).until(lambda d: len(d.find_elements(By.CSS_SELECTOR, ".selected-file")) == 2)
+    clicar(driver, By.CSS_SELECTOR, "button.compare-button")
+    esperar_titulo(driver, "Comparação de campanhas", TEMPO_IA)
+
+    conclusao = driver.find_element(By.CSS_SELECTOR, ".comparison-conclusion").text
+    assert "risco parecido" in conclusao and "Empate técnico" in conclusao, \
+        f"deveria indicar empate tecnico: {conclusao}"
